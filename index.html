@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ZitiTele: two-camera teleprompter by BKDziti</title>
+    <meta name="description" content="A teleprompter for shooting on two cameras. Each line pops up on cue, the tally light shows which lens to talk to, and every take logs its timing for the edit. Runs in your browser, offline." />
+    <meta name="theme-color" content="#160c09" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ZitiTele" />
+    <meta property="og:title" content="ZitiTele by BKDziti" />
+    <meta property="og:description" content="A two-camera teleprompter that cues each line, and each camera, as you record." />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <style>html,body{background:#160c09}</style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="bar">
+        <div class="brand">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2c1912"/><circle cx="16" cy="15" r="4.5" fill="#E5432B"/><circle cx="29" cy="15" r="4.5" fill="#E5432B" opacity=".35"/><rect x="11.5" y="25" width="41" height="9" rx="4.5" fill="#F6EFE2"/><path d="M19 25.5v8M25 25.5v8M31 25.5v8M37 25.5v8M43 25.5v8" stroke="#D9CBB3" stroke-width="1.3"/><rect x="11.5" y="38" width="32" height="9" rx="4.5" fill="#FFB347"/><path d="M19 38.5v8M25 38.5v8M31 38.5v8M37 38.5v8" stroke="#D9912F" stroke-width="1.3"/><rect x="11.5" y="51" width="20" height="5" rx="2.5" fill="#F6EFE2" opacity=".45"/></svg>
+          <span>ZitiTele</span>
+        </div>
+        <label class="pick"><span class="sr">Script</span><select id="scriptSel"></select></label>
+        <span class="clock" id="clock" aria-label="Take clock">0:00.0</span>
+        <div class="transport">
+          <button class="btn icon" id="prev" aria-label="Previous line" title="Previous line (←)">‹</button>
+          <button class="go" id="go">▶ Roll</button>
+          <button class="btn icon" id="next" aria-label="Next line" title="Next line (→)">›</button>
+        </div>
+        <div class="tools">
+          <button class="btn" id="clean" aria-pressed="false" title="Hide the controls (H)">Clean view</button>
+          <button class="btn" id="full" title="Fullscreen prompter (F)">Fullscreen</button>
+          <button class="btn icon" id="help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="stage-wrap" id="stageWrap" aria-label="Prompter">
+          <button class="btn exit-clean" id="exitClean">Show controls</button>
+        </section>
+
+        <aside class="panel">
+          <nav class="tabs" role="tablist" aria-label="Panels">
+            <button role="tab" id="t-run" aria-controls="p-run" data-tab="run">Run</button>
+            <button role="tab" id="t-script" aria-controls="p-script" data-tab="script">Script</button>
+            <button role="tab" id="t-screens" aria-controls="p-screens" data-tab="screens">Screens</button>
+            <button role="tab" id="t-takes" aria-controls="p-takes" data-tab="takes">Takes <span class="count-pill" id="takeCount"></span></button>
+          </nav>
+
+          <section class="pane" id="p-run" role="tabpanel" aria-labelledby="t-run">
+            <div class="grp">
+              <h3>Take</h3>
+              <div class="seg" id="take" role="group" aria-label="Take">
+                <button data-v="full">Full take</button><button data-v="line">Line by line</button>
+              </div>
+              <p class="help" id="takeHelp"></p>
+            </div>
+            <div class="grp">
+              <h3>Lines move on</h3>
+              <div class="seg" id="advance" role="group" aria-label="How lines advance">
+                <button data-v="timed">Timer</button><button data-v="voice">Voice</button><button data-v="manual">Clicker</button>
+              </div>
+              <p class="help" id="advHelp"></p>
+              <label class="field" id="langRow"><span>Language</span><input type="text" id="lang" spellcheck="false" autocomplete="off" /><span></span></label>
+            </div>
+            <div class="grp">
+              <h3>I’m reading</h3>
+              <div class="chips" id="readers"></div>
+            </div>
+            <div class="grp">
+              <label class="field"><span>Pace</span><input type="range" id="pace" min="1.5" max="4" step="0.1" /><output id="paceOut" for="pace"></output></label>
+              <label class="field"><span>Countdown</span>
+                <select id="countdown"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select><span></span>
+              </label>
+              <label class="field"><span>Slate sound</span>
+                <select id="sound"><option value="pips">Pips + sync beep</option><option value="beep">Sync beep</option><option value="off">Off</option></select><span></span>
+              </label>
+              <label class="check"><input type="checkbox" id="flash" /> Flash the screen on the clap</label>
+            </div>
+            <div class="grp">
+              <div class="sheet-head">
+                <h3>Timing sheet <span id="total"></span></h3>
+                <div class="mini"><button class="btn sm" id="copySheet">Copy</button><button class="btn sm" id="csvSheet">CSV</button><button class="btn sm" id="srtSheet">SRT</button></div>
+              </div>
+              <p class="help">Where each line lands, counted from the clap. Tap a line to start there.</p>
+              <ol class="sheet" id="sheet"></ol>
+            </div>
+          </section>
+
+          <section class="pane" id="p-script" role="tabpanel" aria-labelledby="t-script" hidden>
+            <div class="grp">
+              <label class="field wide"><span>Title</span><input type="text" id="title" autocomplete="off" /></label>
+              <div class="mini wrap">
+                <button class="btn sm" id="newScript">New</button>
+                <button class="btn sm" id="dupScript">Duplicate</button>
+                <button class="btn sm" id="importScript">Import</button>
+                <button class="btn sm" id="exportScript">Export .txt</button>
+                <button class="btn sm danger" id="delScript">Delete</button>
+                <input type="file" id="file" accept=".txt,.md,.text,.fountain,text/plain" hidden multiple />
+              </div>
+            </div>
+            <div class="grp" id="castBox">
+              <h3>Cast and cameras</h3>
+              <div class="cast" id="cast"></div>
+              <p class="help">Each role’s camera. Saved in the script as an <code>@cast</code> line.</p>
+            </div>
+            <div class="grp">
+              <label for="src" class="h3">Script</label>
+              <textarea id="src" spellcheck="true" autocomplete="off" aria-describedby="parseInfo"></textarea>
+              <p class="help" id="parseInfo"></p>
+            </div>
+            <details class="syntax">
+              <summary>How to write a script</summary>
+              <dl>
+                <dt><code>NOODLE: have what.</code></dt><dd>A line starts with who says it. Lines without a name keep the last speaker; a script with no names is all yours.</dd>
+                <dt><code>[warm light, wide shot] (2s)</code></dt><dd>A direction. It holds for the time in brackets (1.5 s if none).</dd>
+                <dt><code>wait for it [beat] there.</code></dt><dd>A pause inside a line (0.9 s, or <code>[beat 2s]</code>). Other <code>[notes]</code> show but aren’t timed or read.</dd>
+                <dt><code>…a line held exactly (4s)</code></dt><dd>Ends a line with a fixed time.</dd>
+                <dt><code>@B</code></dt><dd>Every line from here goes to camera B. <code>@-</code> clears it.</dd>
+                <dt><code>@A YOU: look here.</code></dt><dd>This line only, to camera A.</dd>
+                <dt><code>@cast YOU=A NOODLE=B</code></dt><dd>Each role’s camera. Write it again mid-script to swap.</dd>
+                <dt><code># a note to self</code></dt><dd>Comments never reach the prompter.</dd>
+              </dl>
+            </details>
+          </section>
+
+          <section class="pane" id="p-screens" role="tabpanel" aria-labelledby="t-screens" hidden>
+            <div class="grp">
+              <h3>Prompter windows</h3>
+              <p class="help">Open a clean prompter for the screen at each camera. A camera’s window shows its own lines and counts you back when the other camera has the line. Drag it to that screen and press F for fullscreen. Clickers and pedals work in any window.</p>
+              <div class="mini wrap" id="openWins"></div>
+            </div>
+            <div class="grp">
+              <h3>Camera positions</h3>
+              <div class="sides" id="sides"></div>
+              <p class="help" id="sidesHelp">Where each camera sits around this screen. The tally bar glows on that edge, and the text leans toward it.</p>
+            </div>
+            <div class="grp">
+              <h3>View</h3>
+              <div class="seg" id="view" role="group" aria-label="View"><button data-v="cue">Cue cards</button><button data-v="scroll">Scroll</button></div>
+              <div class="seg" id="theme" role="group" aria-label="Theme"><button data-v="pan">Pan</button><button data-v="black">Black (beam splitter)</button></div>
+            </div>
+            <div class="grp">
+              <label class="field"><span>Text size</span><input type="range" id="size" min="24" max="160" step="2" /><output id="sizeOut" for="size"></output></label>
+              <label class="field"><span>Text width</span><input type="range" id="width" min="40" max="100" step="2" /><output id="widthOut" for="width"></output></label>
+              <label class="field"><span>Eye line</span><input type="range" id="eye" min="15" max="70" step="1" /><output id="eyeOut" for="eye"></output></label>
+            </div>
+            <div class="grp">
+              <label class="check"><input type="checkbox" id="mirror" /> Mirror (for a beam-splitter prompter)</label>
+              <label class="check"><input type="checkbox" id="flip" /> Flip upside down</label>
+              <label class="check"><input type="checkbox" id="lean" /> Lean the text toward the camera</label>
+              <label class="check"><input type="checkbox" id="dirs" /> Show directions</label>
+            </div>
+          </section>
+
+          <section class="pane" id="p-takes" role="tabpanel" aria-labelledby="t-takes" hidden>
+            <div class="grp">
+              <div class="sheet-head">
+                <h3>Takes</h3>
+                <div class="mini"><button class="btn sm" id="takesCsv">All as CSV</button><button class="btn sm danger" id="takesClear">Clear</button></div>
+              </div>
+              <p class="help">Each take logs when every line really started, counted from its clap. Put the SRT on your timeline at the clap and each line marks where you said it, on both angles.</p>
+              <ol class="takes" id="takes"></ol>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <dialog id="keys" aria-labelledby="keysTitle">
+      <h2 id="keysTitle">Keys, clickers and pedals</h2>
+      <dl id="keyList"></dl>
+      <p class="help">Most presentation clickers and foot pedals send these same keys, so they work without setup.</p>
+      <form method="dialog"><button class="btn">Close</button></form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <noscript>ZitiTele needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
