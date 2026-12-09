@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse, plan, fmt, pretty, plain, countWords, beatTime, DIR_HOLD, BEAT, MIN_LINE } from '../script.js';
+import { SAMPLES } from '../samples.js';
+
+test('two voices: ME and NOODLE become you and noodle', () => {
+  const { lines, speakers } = parse('ME: hi there.\nNOODLE: have what.\nME: it.');
+  assert.deepEqual(speakers, [{ key: 'YOU', name: 'you' }, { key: 'NOODLE', name: 'noodle' }]);
+  assert.deepEqual(lines.map((l) => l.who), ['YOU', 'NOODLE', 'YOU']);
+  assert.equal(lines[1].text, 'have what.');
+});
+
+test('a plain script is all yours, one cue per line', () => {
+  const { lines, speakers } = parse('Most people forget.\n\n  They remember how it felt.  \n');
+  assert.deepEqual(speakers, [{ key: 'YOU', name: 'you' }]);
+  assert.deepEqual(lines.map((l) => [l.kind, l.who, l.text]), [
+    ['say', 'YOU', 'Most people forget.'],
+    ['say', 'YOU', 'They remember how it felt.'],
+  ]);
+});
+
+test('directions hold for their time, or 1.5 s', () => {
+  const { lines } = parse('[warm light] (2s)\n[SWAP: harsh light on you] (1.5s)\n[cut]');
+  assert.deepEqual(lines.map((l) => [l.kind, l.text, l.hold]), [
+    ['dir', 'warm light', 2],
+    ['dir', 'SWAP: harsh light on you', 1.5],
+    ['dir', 'cut', null],
+  ]);
+  assert.deepEqual(plan(lines, 2.5).d, [2, 1.5, DIR_HOLD]);
+});
+
+test('a sentence with a colon is not a speaker', () => {
+  const { lines, speakers } = parse("Here's the thing: it works.\nSo today: one dish.\nTip: salt the water.");
+  assert.equal(speakers.length, 1);
+  assert.deepEqual(lines.map((l) => l.text), ["Here's the thing: it works.", 'So today: one dish.', 'Tip: salt the water.']);
+});
+
+test('capitals, or a name used twice, make a speaker', () => {
+  assert.deepEqual(parse('BIG ZITI: hello\nyou: hi').speakers.map((s) => s.name), ['big ziti', 'you']);
+  assert.deepEqual(parse('Noodle: a\nMe: b\nNoodle: c').speakers.map((s) => s.name), ['noodle', 'you']);
+});
+
+test('unlabeled lines continue the last speaker; a name alone switches', () => {
+  const { lines } = parse('NOODLE: one\ntwo\nME:\nthree');
+  assert.deepEqual(lines.map((l) => [l.who, l.text]), [['NOODLE', 'one'], ['NOODLE', 'two'], ['YOU', 'three']]);
+});
+
+test('timing: words at pace, plus a breath and beats; a held line is exact', () => {
+  const { lines } = parse('ME: one two three four five\nME: wait [beat] there\nME: hold this (4s)\nME: hi');
+  const p = plan(lines, 2.5);
+  assert.deepEqual(p.d, [2.5, 2.2, 4, MIN_LINE]);
+  assert.deepEqual(p.st, [0, 2.5, 4.7, 8.7]);
+  assert.equal(p.total, 9.8);
+  assert.equal(beatTime('a [beat] b [beat 2s] c'), BEAT + 2);
+  assert.equal(countWords('wait [beat] — there!'), 2);
+});
+
+test('long paragraphs become cues at sentence ends', () => {
+  const s = 'This is one sentence with exactly ten words in it. ';
+  const { lines } = parse(s.repeat(5).trim());
+  assert.ok(lines.length >= 2);
+  assert.ok(lines.every((l) => countWords(l.text) <= 24));
+  assert.equal(lines.map((l) => l.text).join(' '), s.repeat(5).trim());
+});
+
+test('the timing sheet adds up to the total', () => {
+  for (const { text } of SAMPLES) {
+    const { lines } = parse(text);
+    const p = plan(lines, 2.5);
+    const end = p.st.at(-1) + p.d.at(-1);
+    assert.equal(Math.round(end * 10) / 10, p.total);
+  }
+});
+
+test('corner piece keeps its lines, voices and directions', () => {
+  const { lines, speakers } = parse(SAMPLES[0].text);
+  assert.equal(lines.length, 24);
+  assert.deepEqual(speakers.map((s) => s.name), ['you', 'noodle']);
+  assert.equal(lines.filter((l) => l.kind === 'dir').length, 4);
+});
+
+test('formatting', () => {
+  assert.equal(fmt(0), '0:00.0');
+  assert.equal(fmt(70.84), '1:10.8');
+  assert.equal(pretty('a <b> [beat] c [whisper]'), 'a &lt;b&gt; <span class="beat">beat</span> c <span class="aside">whisper</span>');
+  assert.equal(plain('yeah [beat] that  part'), 'yeah that part');
+});

@@ -1,14 +1,13 @@
 {
   "name": "ZitiTele by BKDziti",
   "short_name": "ZitiTele",
-  "description": "A two-camera teleprompter that cues each line, and each camera, as you record.",
+  "description": "A teleprompter for recording on camera: two script slots, timed lines, line-by-line takes and a timing sheet.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#160c09",
-  "theme_color": "#160c09",
+  "theme_color": "#23140f",
   "categories": ["productivity", "photo", "utilities"],
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
