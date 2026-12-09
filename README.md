@@ -140,6 +140,7 @@ app.js                the prompter: scripts, takes, controls, saving
 script.js             the script format and timing, shared with the tests
 sw.js                 offline support
 manifest.webmanifest  install details and icons
+favicon.svg / .ico     the browser-tab icon (app icons are icon*.png, icon.svg)
 fonts/                Atkinson Hyperlegible, self-hosted (SIL Open Font License)
 tests/                script format and timing tests
 docs/                 screenshots for this page
