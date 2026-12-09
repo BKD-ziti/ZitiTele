@@ -1,7 +1,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, plan, fmt, pretty, plain, countWords, beatTime, DIR_HOLD, BEAT, MIN_LINE } from '../script.js';
-import { SAMPLES } from '../samples.js';
+
+// Real scripts to test against: the two-hander ZitiTele grew out of, and a piece to camera.
+const CORNER = `[warm clean light. you on the left third, empty space on the right for the noodle] (1s)
+ME: some people just have it. you can tell.
+NOODLE: have what.
+ME: it. you know. the thing.
+NOODLE: and you've got it.
+ME: i've got some of it.
+NOODLE: how'd you get it?
+ME: worked for it.
+NOODLE: i've been in a 400 degree oven for forty minutes. don't talk to me about work.
+ME: look, there's only so much to go around.
+NOODLE: there's plenty of cheese. it's just all on top.
+ME: so climb up.
+NOODLE: through what? the guys already up there?
+NOODLE: everything i've got down here is just what dripped off you.
+ME: so... you're welcome?
+NOODLE: that's not generosity. that's gravity.
+ME: you'd do the exact same thing if you were up here.
+NOODLE: [beat] yeah. that's the part that gets me.
+NOODLE: not that you have it. that the whole pan's built around who does.
+[SWAP: harsh overhead light on you, noodle now in the warm frame] (1.5s)
+NOODLE: ...huh. nice up here.
+[you just stare at it] (2s)
+NOODLE: i mean. i did kinda work for this.
+[cut to black] (1s)`;
+const MONO = `[settle in, find the lens] (2s)
+Most people don't remember what they ate.
+They remember where they were, who was there, and how it felt.
+That's the part we design for. [beat]
+The light, the plate, the music, the story on the menu.
+So today: one dish, start to finish, and every choice behind it.
+Let's cook.
+[hold on the wide] (2s)`;
 
 test('two voices: ME and NOODLE become you and noodle', () => {
   const { lines, speakers } = parse('ME: hi there.\nNOODLE: have what.\nME: it.');
@@ -64,7 +97,7 @@ test('long paragraphs become cues at sentence ends', () => {
 });
 
 test('the timing sheet adds up to the total', () => {
-  for (const { text } of SAMPLES) {
+  for (const text of [CORNER, MONO]) {
     const { lines } = parse(text);
     const p = plan(lines, 2.5);
     const end = p.st.at(-1) + p.d.at(-1);
@@ -72,11 +105,23 @@ test('the timing sheet adds up to the total', () => {
   }
 });
 
-test('corner piece keeps its lines, voices and directions', () => {
-  const { lines, speakers } = parse(SAMPLES[0].text);
+test('a two-hander keeps its lines, voices and directions', () => {
+  const { lines, speakers } = parse(CORNER);
   assert.equal(lines.length, 24);
   assert.deepEqual(speakers.map((s) => s.name), ['you', 'noodle']);
   assert.equal(lines.filter((l) => l.kind === 'dir').length, 4);
+});
+
+test('a piece to camera: one voice, no names needed', () => {
+  const { lines, speakers } = parse(MONO);
+  assert.equal(speakers.length, 1);
+  assert.equal(lines.filter((l) => l.kind === 'say').length, 6);
+  assert.ok(lines.some((l) => l.text.startsWith('So today: one dish')));
+});
+
+test('an empty script has no lines', () => {
+  assert.deepEqual(parse('').lines, []);
+  assert.deepEqual(parse('  \n\n  ').lines, []);
 });
 
 test('formatting', () => {

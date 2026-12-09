@@ -4,7 +4,6 @@
 // part's lines stay on screen as timed gaps, so separate takes line up.
 
 import { parse, plan, fmt, esc, pretty, plain } from './script.js';
-import { SAMPLES } from './samples.js';
 
 const $ = (id) => document.getElementById(id);
 const PREFIX = 'zititele:';
@@ -30,14 +29,25 @@ const num = (v, d, lo, hi) => {
 const COLORS = ['#f6efe2', '#ffb347', '#9fd8a8', '#9cc8ff', '#f5a7b8', '#e3d77a'];
 const desk = matchMedia('(min-width: 900px)');
 
+// Both slots start empty. A slot still holding one of the sample scripts an
+// earlier version shipped with is emptied too.
+const defaultName = (i) => `script ${i + 1}`;
+const OLD_SAMPLES = [
+  ['corner piece', '[warm clean light. you on the left third, empty space on the right for the noodle] (1s)\nME: some people just have it.'],
+  ['script 2', "[settle in, find the lens] (2s)\nMost people don't remember what they ate."],
+];
 function loadScripts() {
   try {
     const v = JSON.parse(store.get('scripts', 'null'));
     if (Array.isArray(v) && v.length === 2 && v.every((s) => s && typeof s.text === 'string')) {
-      return v.map((s, i) => ({ name: String(s.name || '').slice(0, 40) || SAMPLES[i].name, text: s.text }));
+      return v.map((s, i) => {
+        const name = String(s.name || '').slice(0, 40) || defaultName(i);
+        const [oldName, oldStart] = OLD_SAMPLES[i];
+        return name === oldName && s.text.startsWith(oldStart) ? { name: defaultName(i), text: '' } : { name, text: s.text };
+      });
     }
   } catch {}
-  return SAMPLES.map((s) => ({ ...s }));
+  return [0, 1].map((i) => ({ name: defaultName(i), text: '' }));
 }
 const saveScripts = () => store.set('scripts', JSON.stringify(S.scripts));
 
@@ -111,9 +121,11 @@ function build() {
   speakers = parsed.speakers;
   empty = !L.length;
   if (empty) {
-    L = [{ kind: 'dir', text: 'this script is empty. paste one in under “edit script”.', hold: 1.5 }];
+    L = [{ kind: 'dir', text: '', hold: 0 }]; // keeps the take logic simple; the start card covers it
     speakers = [];
   }
+  stage.classList.toggle('empty', empty);
+  $('startH').textContent = `${S.scripts[S.slot].name} is empty`;
   spIdx = new Map(speakers.map((s, i) => [s.key, i]));
   ({ d: D, st: ST, total } = plan(L, S.pace));
   if (S.idx >= L.length) S.idx = 0;
@@ -139,7 +151,7 @@ function renderWho() {
 let rowOn = null;
 function renderList() {
   const solo = speakers.length < 2;
-  $('list').innerHTML = L.map((l, i) => {
+  $('list').innerHTML = empty ? '' : L.map((l, i) => {
     const c = l.kind === 'dir' ? 'direction' : nameOf(l.who);
     const cls = `row ${l.kind}${solo ? ' solo' : ''}${offList(l) ? ' off' : ''}`;
     return `<li><button type="button" class="${cls}" data-i="${i}" style="--rc:${color(l)}"><span class="t">${fmt(ST[i])}</span><span class="c">${esc(c)}</span><span class="x">${esc(plain(l.text))}</span><span class="d">${D[i].toFixed(1)}s</span></button></li>`;
@@ -197,7 +209,7 @@ function render() {
   }[S.phase];
   go.disabled = !rolling() && !canRoll();
   $('hint').textContent = empty
-    ? 'paste a script under “edit script” to start.'
+    ? ''
     : {
         idle: run
           ? 'roll counts 3, 2, 1 from this line, then flashes. clap on the flash so every take lines up.'
@@ -214,7 +226,7 @@ function render() {
   $('pace').disabled = busy;
   $('src').readOnly = busy;
   $('clear').disabled = busy;
-  $('restore').disabled = busy;
+  for (const b of document.querySelectorAll('.load')) b.disabled = busy;
   for (const b of document.querySelectorAll('#mode button, #who button, #list button')) b.disabled = busy;
   renderSlots();
   markRow();
@@ -489,7 +501,8 @@ $('src').addEventListener('input', () => {
 });
 $('src').addEventListener('blur', flushEdit);
 $('name').addEventListener('input', () => {
-  S.scripts[S.slot].name = $('name').value.trim() || `script ${S.slot + 1}`;
+  S.scripts[S.slot].name = $('name').value.trim() || defaultName(S.slot);
+  $('startH').textContent = `${S.scripts[S.slot].name} is empty`;
   saveScripts();
   renderSlots();
 });
@@ -501,13 +514,90 @@ $('clear').addEventListener('click', () => {
   applyEdit();
   $('src').focus();
 });
-$('restore').addEventListener('click', () => {
+
+// ---------------------------------------------------------------- getting a script in
+
+// Put text into the current slot, from a file, the clipboard or a drop.
+function loadText(text, name) {
+  if (rolling()) return;
   const sc = S.scripts[S.slot];
-  const sample = SAMPLES[S.slot].text;
-  if (sc.text === sample) return;
-  if (sc.text.trim() && !confirm(`Replace “${sc.name}” with the sample script? Your text will be lost.`)) return;
-  $('src').value = sample;
-  applyEdit();
+  const what = name ? `“${name}”` : 'what you pasted';
+  if (sc.text.trim() && !confirm(`Replace “${sc.name}” with ${what}?`)) return;
+  if (name && sc.name === defaultName(S.slot)) sc.name = name.slice(0, 40);
+  clearTimeout(editT);
+  editT = 0;
+  sc.text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  saveScripts();
+  loadEditor();
+  S.idx = 0;
+  S.phase = 'idle';
+  hideCount();
+  build();
+  setPanel(false);
+}
+
+const TEXT_FILE = /\.(txt|text|md|markdown|fountain)$/i;
+async function loadFile(file) {
+  if (!file) return;
+  const ext = (file.name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+  const looksText = TEXT_FILE.test(file.name) || (!ext && /^text\//.test(file.type)) || file.type === 'text/plain';
+  if (!looksText) {
+    alert(`ZitiTele reads plain text files (.txt). To use a ${ext ? '.' + ext : 'this'} file, save it as plain text, or open it, copy the script and paste it in.`);
+    return;
+  }
+  if (file.size > 2_000_000) return alert('That file is too big to be a script.');
+  const text = await file.text();
+  if (text.includes('\u0000')) return alert('That file isn’t plain text. Save it as .txt, or copy the script and paste it in.');
+  loadText(text, file.name.replace(/\.[^.]+$/, ''));
+}
+
+async function pasteIn() {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t.trim()) return loadText(t);
+  } catch {}
+  typeIn(); // no clipboard access: open the box so they can paste with the keyboard or a long-press
+}
+
+function typeIn() {
+  if (rolling()) return;
+  setPanel(true);
+  $('edit').open = true;
+  requestAnimationFrame(() => {
+    $('src').focus();
+    $('edit').scrollIntoView({ block: 'nearest' });
+  });
+}
+
+const pickFile = () => !rolling() && $('file').click();
+$('file').addEventListener('change', (e) => {
+  loadFile(e.target.files[0]);
+  e.target.value = '';
+});
+for (const id of ['sFile', 'eFile']) $(id).addEventListener('click', pickFile);
+for (const id of ['sPaste', 'ePaste']) $(id).addEventListener('click', pasteIn);
+$('sType').addEventListener('click', typeIn);
+
+// Drop a text file anywhere on the window.
+let drags = 0;
+const hasFile = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+const endDrag = () => {
+  drags = 0;
+  document.body.classList.remove('drop');
+};
+addEventListener('dragenter', (e) => {
+  if (!hasFile(e) || rolling()) return;
+  e.preventDefault();
+  drags++;
+  document.body.classList.add('drop');
+});
+addEventListener('dragover', (e) => hasFile(e) && e.preventDefault());
+addEventListener('dragleave', (e) => hasFile(e) && --drags <= 0 && endDrag());
+addEventListener('drop', (e) => {
+  if (!hasFile(e)) return;
+  e.preventDefault();
+  endDrag();
+  if (!rolling()) loadFile(e.dataTransfer.files[0]);
 });
 
 // ---------------------------------------------------------------- wiring
