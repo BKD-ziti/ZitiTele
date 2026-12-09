@@ -1,6 +1,6 @@
 // Offline support. Online, every request goes to the network first, so a new
 // version shows up on the next load. Offline, the last copy is served.
-const CACHE = 'zititele-v3';
+const CACHE = 'zititele-v4';
 const SHELL = [
   './',
   'index.html',
@@ -9,6 +9,8 @@ const SHELL = [
   'script.js',
   'manifest.webmanifest',
   'icon.svg',
+  'favicon.svg',
+  'favicon.ico',
   'apple-touch-icon.png',
   'fonts/atkinson-400.woff2',
   'fonts/atkinson-700.woff2',
