@@ -8,18 +8,25 @@ It runs in the browser on a phone, a tablet or a laptop. It works offline, with 
 
 ![ZitiTele on a laptop mid-take: the live line large on the left with its time bar filling, the next line in the noodle's gold below, and the setup and timing sheet on the right](docs/desktop.jpg)
 
-It grew out of the prompter used to shoot *Corner Piece*, a short where a person argues with a baked ziti noodle. That script is still in slot 1.
+It grew out of the prompter used to shoot *Corner Piece*, a short where a person argues with a baked ziti noodle.
 
 ## What it does
 
 | | |
 |---|---|
+| **Bring your script** | Both slots start empty. Open a text file, paste from the clipboard, or type it in. On a computer you can also drop a file onto the window. |
 | **Two scripts** | Keep two scripts loaded and switch between them with one tap (or the **1** and **2** keys). Each script keeps its own name and text, saved in this browser. |
 | **One voice or two** | Write plain lines for a piece to camera. For a two-hander, start each line with a name (`ME:`, `NOODLE:`). Read both parts, or just one: the other part's lines stay on screen as timed gaps, so takes recorded separately still line up. |
 | **Full run or line by line** | **Full run** moves through the script on a clock, so every take matches the timing sheet. **Line by line** records one line at a time, each with its own countdown. |
 | **Countdown and clap** | Roll counts 3, 2, 1, then the screen flashes. Clap on the flash: every camera picks it up, and that's your sync point in the edit. |
 | **Timing sheet** | Shows where every line lands, counted from the clap. Tap a line to start from there. **Copy** puts the whole sheet on your clipboard, ready to paste into your editing notes. |
 | **Made for the screen at the lens** | Pace, text size, mirror for beam-splitter glass, fullscreen. Long lines shrink to fit the screen, and the screen stays awake while you roll. |
+
+### Getting a script in
+
+An empty slot asks for a script. **Open a file** reads a plain text file (`.txt` or `.md`); the file's name becomes the script's name. **Paste** takes whatever is on your clipboard. **Type it** opens the editor. Scripts from Word or Google Docs: copy the text and paste it.
+
+![An empty slot: "script 1 is empty" with three buttons, open a file, paste and type it, and a note on the format](docs/start.jpg)
 
 ### Reading one part
 
@@ -37,7 +44,7 @@ Controls sit at the bottom, in reach of your thumb. Setup, the script and the ti
 
 ## Writing a script
 
-Open **edit script**, then type or paste. Changes save as you type.
+Type or paste into **edit script**, or open a text file. Changes save as you type, and loading a file into a slot that already has a script asks first.
 
 ```text
 [warm clean light. you on the left third] (1s)   a direction, held 1 s (1.5 s if no time)
@@ -131,7 +138,6 @@ index.html            the page
 style.css             layout and look (phones and tablets below 900px, desktop above)
 app.js                the prompter: scripts, takes, controls, saving
 script.js             the script format and timing, shared with the tests
-samples.js            what the two script slots start with
 sw.js                 offline support
 manifest.webmanifest  install details and icons
 fonts/                Atkinson Hyperlegible, self-hosted (SIL Open Font License)

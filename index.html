@@ -42,6 +42,17 @@
       <div class="cur" id="cur"><span class="tag" id="tag"></span><p class="ln now" id="now"></p><div class="track"><i id="bar"></i></div></div>
       <p class="ln side" id="after"></p>
     </div>
+    <div class="start" id="start">
+      <h2 id="startH">script 1 is empty</h2>
+      <p>Bring in a script to start.</p>
+      <div class="acts">
+        <button type="button" class="act load" id="sFile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>open a file</button>
+        <button type="button" class="act load" id="sPaste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="10" height="4" rx="1"/><path d="M7 6H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-1"/></svg>paste</button>
+        <button type="button" class="act load" id="sType"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>type it</button>
+      </div>
+      <p class="small">Plain text (.txt) works best. From Word or Google Docs, copy the script and paste it.<span class="dropnote"> You can also drop a file anywhere on this window.</span></p>
+      <p class="small">One line per cue. For two voices, start each line with a name: <code>ME:</code> … <code>NOODLE:</code> …</p>
+    </div>
     <div class="count" id="count" hidden></div>
     <p class="hint" id="hint" aria-live="polite"></p>
   </main>
@@ -79,7 +90,8 @@
       <label class="name"><span class="lab">name</span><input id="name" maxlength="40" autocomplete="off" spellcheck="false"></label>
       <textarea id="src" rows="12" spellcheck="false" aria-label="Script"></textarea>
       <p class="note">One line per cue. Start a line with a name and a colon (<code>ME:</code>, <code>NOODLE:</code>) for two voices, or just write. A line in [brackets] is a direction; add <code>(2s)</code> to set how long it holds. <code>[beat]</code> inside a line adds a pause. Changes save as you type.</p>
-      <div class="row2"><button type="button" id="clear">clear</button><button type="button" id="restore">restore sample</button></div>
+      <div class="row2"><button type="button" class="load" id="eFile">open a file</button><button type="button" class="load" id="ePaste">paste</button><button type="button" id="clear">clear</button></div>
+      <input type="file" id="file" accept=".txt,.text,.md,.markdown,.fountain,text/plain,text/markdown" hidden>
     </details>
 
     <section class="sheet" aria-labelledby="sheetH">
