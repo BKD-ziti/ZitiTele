@@ -112,7 +112,7 @@ export class Voice {
     r.onerror = (e) => {
       if (!BLOCKED.has(e.error)) return; // no-speech, network blips: onend restarts it
       this.stop();
-      this.onError(e.error === 'language-not-supported' ? 'That language isn’t available for voice follow.' : 'The microphone is blocked. Allow it from the address bar, or switch to Timed or Manual.');
+      this.onError(e.error === 'language-not-supported' ? 'That language isn’t available for voice follow.' : 'The microphone is blocked. Allow it from the address bar, or switch to Timer or Clicker.');
     };
     // Recognizers end on their own after silence or about a minute; keep listening until told to stop.
     r.onend = () => {
