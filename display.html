@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ZitiTele prompter</title>
+    <meta name="theme-color" content="#160c09" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <style>html,body{background:#160c09}</style>
+  </head>
+  <body>
+    <div class="screen" id="screen"></div>
+    <div class="menu" id="menu">
+      <button class="btn" id="menuBtn" aria-expanded="false" aria-controls="menuBox">Prompter ▾</button>
+      <div class="box" id="menuBox" hidden>
+        <p class="who" id="who"></p>
+        <label class="row"><span>Camera</span><select id="cam"></select></label>
+        <label class="row check"><input type="checkbox" id="mirror" /> Mirror</label>
+        <label class="row check"><input type="checkbox" id="flip" /> Flip upside down</label>
+        <div class="row"><span>Text size</span><span class="pair"><button class="btn" id="smaller" aria-label="Smaller text">−</button><output id="scale"></output><button class="btn" id="bigger" aria-label="Bigger text">+</button></span></div>
+        <button class="btn wide" id="full">Fullscreen (F)</button>
+        <p class="tip">Space rolls, arrows move, Esc stops: the same keys, clicker or pedal as the main window.</p>
+      </div>
+    </div>
+    <p class="wait" id="wait" hidden>Waiting for ZitiTele. Keep the main window open; this one follows it.</p>
+    <script type="module" src="/src/display.ts"></script>
+  </body>
+</html>

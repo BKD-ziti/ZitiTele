@@ -1,0 +1,27 @@
+{
+  "name": "zititele",
+  "version": "1.0.0",
+  "description": "ZitiTele by BKDziti — a two-camera teleprompter that cues each line, and each camera, as you record.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BKD-ziti/ZitiTele.git"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/BKD-ziti/ZitiTele#readme",
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true,
+  "type": "module"
+}
