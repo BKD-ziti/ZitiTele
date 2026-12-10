@@ -3,7 +3,7 @@
 // (line by line). In a two-voice script you can read one part and the other
 // part's lines stay on screen as timed gaps, so separate takes line up.
 
-import { parse, plan, fmt, esc, pretty, plain } from './script.js';
+import { parse, plan, autoTime, setHold, fmt, esc, pretty, plain } from './script.js';
 
 const $ = (id) => document.getElementById(id);
 const PREFIX = 'zititele:';
@@ -28,6 +28,7 @@ const num = (v, d, lo, hi) => {
 };
 const COLORS = ['#f6efe2', '#ffb347', '#9fd8a8', '#9cc8ff', '#f5a7b8', '#e3d77a'];
 const desk = matchMedia('(min-width: 900px)');
+const finePointer = matchMedia('(pointer: fine)');
 
 // Both slots start empty. A slot still holding one of the sample scripts an
 // earlier version shipped with is emptied too.
@@ -135,6 +136,117 @@ function build() {
   render();
 }
 
+// ---------------------------------------------------------------- timing sheet: changing a line's time
+
+// − and + move a time to the next half second; typing sets it to the tenth.
+const T_STEP = 0.5;
+const T_MIN = 0.2;
+const T_MAX = 120;
+const tenth = (x) => Math.round(x * 10) / 10;
+
+function timeEditor() {
+  return `<div class="tedit" role="group" aria-label="How long this line stays up">
+<div class="tset"><button type="button" class="tstep" data-t="-" aria-label="Shorter, by half a second">−</button><label class="tval"><input id="tval" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Seconds"><span aria-hidden="true">s</span></label><button type="button" class="tstep" data-t="+" aria-label="Longer, by half a second">+</button></div>
+<div class="tact"><button type="button" class="tauto" data-t="auto"></button><button type="button" class="tdone" data-t="done">done</button></div>
+</div>`;
+}
+
+// Refresh the open editor from the current times (after any change, or a new pace).
+function syncEditor() {
+  const box = editAt >= 0 && $('list').children[editAt]?.querySelector('.tedit');
+  if (!box) return;
+  const i = editAt;
+  $('tval').value = D[i].toFixed(1);
+  const a = box.querySelector('.tauto');
+  a.textContent = `auto ${tenth(autoTime(L[i], S.pace)).toFixed(1)}s`;
+  a.setAttribute('aria-pressed', String(L[i].hold == null));
+  a.title = L[i].hold == null ? 'Timed from the words and your pace' : 'Go back to the time from the words and your pace';
+  box.querySelector('[data-t="-"]').disabled = D[i] <= T_MIN;
+  box.querySelector('[data-t="+"]').disabled = D[i] >= T_MAX;
+}
+
+// Start times and lengths changed but the lines didn't: update the rows in place so focus stays put.
+function retimeList() {
+  const rows = $('list').children;
+  L.forEach((l, i) => {
+    const li = rows[i];
+    if (!li) return;
+    li.querySelector('.t').textContent = fmt(ST[i]);
+    const d = li.querySelector('.dur');
+    d.textContent = D[i].toFixed(1) + 's';
+    d.setAttribute('aria-label', durLabel(i));
+    li.classList.toggle('set', l.hold != null);
+  });
+  $('total').textContent = fmt(total);
+  syncEditor();
+}
+
+// Write a line's time into the script (seconds, or null for automatic) and retime everything after it.
+function setTime(i, seconds) {
+  if (rolling() || i < 0 || i >= L.length) return;
+  if (seconds != null) seconds = Math.min(T_MAX, Math.max(T_MIN, tenth(seconds)));
+  flushEdit();
+  const sc = S.scripts[S.slot];
+  const out = setHold(sc.text, i, seconds);
+  if (out === null) {
+    alert('That line can’t take its own time as it is. In the script editor, put it on a line of its own, then try again.');
+    syncEditor();
+    return;
+  }
+  if (out === sc.text) return syncEditor();
+  sc.text = out;
+  saveScripts();
+  $('src').value = out;
+  if (S.phase !== 'idle') {
+    S.phase = 'idle';
+    hideCount();
+  }
+  L = parse(out).lines; // same lines and voices as before; only the times moved
+  ({ d: D, st: ST, total } = plan(L, S.pace));
+  snap();
+  retimeList();
+  render();
+}
+
+function openTime(i) {
+  editAt = editAt === i ? -1 : i;
+  renderList();
+  markRow();
+  const li = $('list').children[i];
+  if (editAt === i) li?.scrollIntoView({ block: 'nearest' });
+  if (editAt === i && finePointer.matches) {
+    $('tval').focus();
+    $('tval').select();
+  } else li?.querySelector('.dur')?.focus({ preventScroll: true });
+}
+
+function closeTime() {
+  const i = editAt;
+  if (i < 0) return;
+  editAt = -1;
+  renderList();
+  markRow();
+  $('list').children[i]?.querySelector('.dur')?.focus({ preventScroll: true });
+}
+
+function typedTime(input) {
+  if (editAt < 0 || !input.isConnected) return;
+  const v = input.value.trim().toLowerCase().replace(',', '.').replace(/\s*s(ec(ond)?s?)?$/, '');
+  if (v === '' || v === 'auto') return setTime(editAt, null);
+  const n = Number(v);
+  if (Number.isFinite(n) && n > 0) setTime(editAt, n);
+  else input.value = D[editAt].toFixed(1);
+}
+
+function timeAction(t) {
+  const i = editAt;
+  if (i < 0) return;
+  if (t === 'done') return closeTime();
+  if (t === 'auto') return setTime(i, null);
+  const steps = D[i] / T_STEP;
+  setTime(i, t === '+' ? (Math.floor(steps + 1e-6) + 1) * T_STEP : (Math.ceil(steps - 1e-6) - 1) * T_STEP);
+}
+
 // ---------------------------------------------------------------- render
 
 function renderWho() {
@@ -149,19 +261,24 @@ function renderWho() {
 }
 
 let rowOn = null;
+let editAt = -1; // the row whose time is open for editing
+const durLabel = (i) => `${D[i].toFixed(1)} seconds${L[i].hold != null ? ', set by you' : ''}. Change`;
+
 function renderList() {
   const solo = speakers.length < 2;
+  if (empty || editAt >= L.length) editAt = -1;
   $('list').innerHTML = empty ? '' : L.map((l, i) => {
     const c = l.kind === 'dir' ? 'direction' : nameOf(l.who);
-    const cls = `row ${l.kind}${solo ? ' solo' : ''}${offList(l) ? ' off' : ''}`;
-    return `<li><button type="button" class="${cls}" data-i="${i}" style="--rc:${color(l)}"><span class="t">${fmt(ST[i])}</span><span class="c">${esc(c)}</span><span class="x">${esc(plain(l.text))}</span><span class="d">${D[i].toFixed(1)}s</span></button></li>`;
+    const cls = `row ${l.kind}${solo ? ' solo' : ''}${offList(l) ? ' off' : ''}${l.hold != null ? ' set' : ''}${i === editAt ? ' editing' : ''}`;
+    return `<li class="${cls}" style="--rc:${color(l)}"><button type="button" class="jump" data-i="${i}"><span class="t">${fmt(ST[i])}</span><span class="c">${esc(c)}</span><span class="x">${esc(plain(l.text))}</span></button><button type="button" class="dur" data-e="${i}" aria-expanded="${i === editAt}" aria-label="${durLabel(i)}" title="Change how long this line stays up">${D[i].toFixed(1)}s</button>${i === editAt ? timeEditor() : ''}</li>`;
   }).join('');
   $('total').textContent = empty ? '' : fmt(total);
   rowOn = null;
+  syncEditor();
 }
 
 function markRow() {
-  const r = $('list').children[S.idx]?.firstElementChild ?? null;
+  const r = $('list').children[S.idx] ?? null;
   if (r === rowOn) return;
   rowOn?.classList.remove('on');
   r?.classList.add('on');
@@ -228,7 +345,8 @@ function render() {
   $('src').readOnly = busy;
   $('clear').disabled = busy;
   for (const b of document.querySelectorAll('.load')) b.disabled = busy;
-  for (const b of document.querySelectorAll('#mode button, #who button, #list button')) b.disabled = busy;
+  for (const b of document.querySelectorAll('#mode button, #who button, #list button, #list input')) b.disabled = busy;
+  if (!busy) syncEditor(); // its − and + have their own limits
   renderSlots();
   markRow();
   updateBars();
@@ -359,6 +477,10 @@ function toggle() {
     }
     S.el = 0;
     S.off = 0;
+  }
+  if (editAt >= 0) {
+    editAt = -1;
+    renderList();
   }
   S.phase = 'count';
   S.cEnd = performance.now() + 3000;
@@ -653,10 +775,39 @@ $('who').addEventListener('click', (e) => {
   render();
 });
 $('list').addEventListener('click', (e) => {
-  const b = e.target.closest('.row');
-  if (!b || rolling()) return;
-  go(+b.dataset.i);
-  setPanel(false);
+  if (rolling()) return;
+  const j = e.target.closest('.jump');
+  if (j) {
+    if (editAt >= 0) {
+      editAt = -1;
+      renderList();
+    }
+    go(+j.dataset.i);
+    markRow();
+    setPanel(false);
+    return;
+  }
+  const d = e.target.closest('.dur');
+  if (d) return openTime(+d.dataset.e);
+  const t = e.target.closest('[data-t]');
+  if (t) timeAction(t.dataset.t);
+});
+$('list').addEventListener('change', (e) => e.target.id === 'tval' && typedTime(e.target));
+$('list').addEventListener('keydown', (e) => {
+  if (e.target.id !== 'tval') return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    typedTime(e.target);
+    closeTime();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    e.target.value = D[editAt].toFixed(1);
+    closeTime();
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    setTime(editAt, D[editAt] + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 1 : 0.1));
+    e.target.select();
+  }
 });
 $('pace').addEventListener('input', (e) => {
   setPace(+e.target.value);

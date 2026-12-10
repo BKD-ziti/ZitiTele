@@ -150,16 +150,37 @@ textarea{display:block;font-size:16px;line-height:1.45;padding:12px;resize:verti
 .sh{display:flex;align-items:center;gap:10px}
 .total{margin-right:auto;color:var(--crust);font-weight:700;font-variant-numeric:tabular-nums}
 #list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.row{display:grid;grid-template-columns:3.4rem auto minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;width:100%;padding:8px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px;line-height:1.35}
-.row:hover:not(:disabled){background:#2c1912}
-.row:disabled{opacity:1;cursor:default}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;border-radius:8px}
 .row.on{background:#3a2117;box-shadow:inset 3px 0 0 var(--tom)}
-.row.off{opacity:.38}
-.row .t,.row .d{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dim);font-size:14px}
+.row.editing{background:#2c1912}
+.row.off>.jump,.row.off>.dur{opacity:.38}
+.jump{display:grid;grid-template-columns:3.4rem auto minmax(0,1fr);gap:4px 10px;align-items:baseline;width:100%;padding:8px 6px 8px 8px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px;line-height:1.35}
+.jump:hover:not(:disabled){background:#2c1912}
+.jump:disabled,.dur:disabled{opacity:1;cursor:default}
+.row .t{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dim);font-size:14px}
 .row .c{font-size:13px;font-weight:700;white-space:nowrap;color:var(--rc,var(--dim))}
 .row.dir .c{font-weight:400}
 .row.dir .x{font-style:italic;color:var(--dim)}
-.row.solo{grid-template-columns:3.4rem minmax(0,1fr) auto}
+.row.solo .jump{grid-template-columns:3.4rem minmax(0,1fr)}
 .row.solo .c{display:none}
+
+/* A line's time: a chip you can tap. Gold when you've set it. */
+.dur{min-width:3.6rem;min-height:36px;margin:1px 2px 0 0;padding:0 8px;border:1px solid var(--rule);border-radius:8px;background:none;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dur:hover:not(:disabled){border-color:var(--dim);color:var(--ink)}
+.row.set .dur{color:var(--crust);font-weight:700;border-color:color-mix(in srgb,var(--crust) 45%,transparent)}
+.row.editing .dur{border-color:var(--ink);color:var(--ink)}
+.row{scroll-margin:72px 0 12px}
+.tedit{grid-column:1/-1;display:grid;gap:8px;padding:2px 8px 12px}
+.tset,.tact{display:flex;align-items:center;gap:8px}
+.tedit button{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:none;white-space:nowrap}
+.tedit button:hover:not(:disabled){border-color:var(--dim)}
+.tstep{width:44px;font-size:22px;line-height:1}
+.tval{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--dim)}
+.tval:focus-within{border-color:var(--crust)}
+.tval input{width:2.8em;padding:0;border:0;background:none;outline:none;text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tauto,.tdone{flex:1}
+.tauto{padding:0 12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.tauto[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tdone{padding:0 14px}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
