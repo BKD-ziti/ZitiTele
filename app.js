@@ -221,7 +221,7 @@ function render() {
       }[S.phase];
 
   const busy = rolling();
-  $('reset').disabled = empty || atStart();
+  $('reset').disabled = $('fsReset').disabled = empty || atStart();
   $('back').disabled = busy || nb(S.idx, -1) < 0;
   $('fwd').disabled = busy || nb(S.idx, 1) < 0;
   $('pace').disabled = busy;
@@ -610,6 +610,10 @@ addEventListener('drop', (e) => {
 
 $('go').addEventListener('click', toggle);
 $('reset').addEventListener('click', reset);
+$('fsReset').addEventListener('click', (e) => {
+  e.stopPropagation(); // a tap here resets; it shouldn't also roll or pause
+  reset();
+});
 $('back').addEventListener('click', () => step(-1));
 $('fwd').addEventListener('click', () => step(1));
 $('full').addEventListener('click', toggleFull);
@@ -617,7 +621,8 @@ $('open').addEventListener('click', () => setPanel(true));
 $('shut').addEventListener('click', () => setPanel(false));
 $('scrim').addEventListener('click', () => setPanel(false));
 $('mirror').addEventListener('click', () => setMirror(!S.mirror));
-stage.addEventListener('click', () => fullEl() && toggle()); // in fullscreen, tap anywhere to roll or pause
+// In fullscreen, tap anywhere to roll or pause (the corner button resets instead).
+stage.addEventListener('click', (e) => fullEl() && !e.target.closest('button') && toggle());
 
 $('slots').addEventListener('click', (e) => {
   const b = e.target.closest('button');

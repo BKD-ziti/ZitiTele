@@ -18,7 +18,7 @@ It grew out of the prompter used to shoot *Corner Piece*, a short where a person
 | **Two scripts** | Keep two scripts loaded and switch between them with one tap (or the **1** and **2** keys). Each script keeps its own name and text, saved in this browser. |
 | **One voice or two** | Write plain lines for a piece to camera. For a two-hander, start each line with a name (`ME:`, `NOODLE:`). Read both parts, or just one: the other part's lines stay on screen as timed gaps, so takes recorded separately still line up. |
 | **Full run or line by line** | **Full run** moves through the script on a clock, so every take matches the timing sheet. **Line by line** records one line at a time, each with its own countdown. |
-| **Reset** | The ↺ button stops the prompter and takes it back to the first line with the clock at 0:00, ready for the next take. It works mid-take too. Your scripts and settings stay as they are. |
+| **Reset** | The ↺ button stops the prompter and takes it back to the first line with the clock at 0:00, ready for the next take. It works mid-take too, and in fullscreen it sits in the top-left corner, since the control row is hidden there. Your scripts and settings stay as they are. |
 | **Countdown and clap** | Roll counts 3, 2, 1, then the screen flashes. Clap on the flash: every camera picks it up, and that's your sync point in the edit. |
 | **Timing sheet** | Shows where every line lands, counted from the clap. Tap a line to start from there. **Copy** puts the whole sheet on your clipboard, ready to paste into your editing notes. |
 | **Made for the screen at the lens** | Pace, text size, mirror for beam-splitter glass, fullscreen. Long lines shrink to fit the screen, and the screen stays awake while you roll. |
@@ -73,7 +73,7 @@ ME: hold this one (4s)                            a line held exactly 4 s
 | 1 · 2 | Script 1 / script 2 |
 | − + | Smaller / bigger text |
 | M | Mirror |
-| F | Fullscreen (in fullscreen, tap anywhere to roll or pause) |
+| F | Fullscreen (in fullscreen, tap anywhere to roll or pause, or tap ↺ in the corner to reset) |
 
 Most presentation clickers and Bluetooth foot pedals send these keys already, so they work without setup.
 
