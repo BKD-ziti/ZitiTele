@@ -1,6 +1,6 @@
 // Offline support. Online, every request goes to the network first, so a new
 // version shows up on the next load. Offline, the last copy is served.
-const CACHE = 'zititele-v4';
+const CACHE = 'zititele-v5';
 const SHELL = [
   './',
   'index.html',
