@@ -200,12 +200,12 @@ function render() {
   const run = S.mode === 'run';
   const last = !run && nb(S.idx, 1) < 0;
   const go = $('go');
-  go.textContent = {
+  go.innerHTML = {
     idle: '▶ roll',
     count: '■ stop',
     play: '❚❚ pause',
     paused: '▶ resume',
-    done: run || last ? '↺ again' : '▶ next line',
+    done: run || last ? '▶ again' : '▶ next<span class="wd"> line</span>',
   }[S.phase];
   go.disabled = !rolling() && !canRoll();
   $('hint').textContent = empty
@@ -221,6 +221,7 @@ function render() {
       }[S.phase];
 
   const busy = rolling();
+  $('reset').disabled = empty || atStart();
   $('back').disabled = busy || nb(S.idx, -1) < 0;
   $('fwd').disabled = busy || nb(S.idx, 1) < 0;
   $('pace').disabled = busy;
@@ -367,9 +368,14 @@ function toggle() {
   kick();
 }
 
+// Back to how the script looked before the first roll: stopped, on the first line, clock at zero.
+// Works mid-take too, so a fluffed take can start over in one tap.
+const first = () => Math.max(0, nb(-1, 1));
+const atStart = () => S.phase === 'idle' && S.idx === first();
 function reset() {
-  if (S.mode === 'run') S.idx = 0;
+  S.idx = 0;
   S.phase = 'idle';
+  clearTimeout(clapT);
   hideCount();
   halt();
   snap();
@@ -603,6 +609,7 @@ addEventListener('drop', (e) => {
 // ---------------------------------------------------------------- wiring
 
 $('go').addEventListener('click', toggle);
+$('reset').addEventListener('click', reset);
 $('back').addEventListener('click', () => step(-1));
 $('fwd').addEventListener('click', () => step(1));
 $('full').addEventListener('click', toggleFull);
