@@ -20,7 +20,7 @@ It grew out of the prompter used to shoot *Corner Piece*, a short where a person
 | **Full run or line by line** | **Full run** moves through the script on a clock, so every take matches the timing sheet. **Line by line** records one line at a time, each with its own countdown. |
 | **Reset** | The ↺ button stops the prompter and takes it back to the first line with the clock at 0:00, ready for the next take. It works mid-take too, and in fullscreen it sits in the top-left corner, since the control row is hidden there. Your scripts and settings stay as they are. |
 | **Countdown and clap** | Roll counts 3, 2, 1, then the screen flashes. Clap on the flash: every camera picks it up, and that's your sync point in the edit. |
-| **Timing sheet** | Shows where every line lands, counted from the clap. Tap a line to start from there. **Copy** puts the whole sheet on your clipboard, ready to paste into your editing notes. |
+| **Timing sheet** | Shows where every line lands, counted from the clap. Tap a line to start from there, or tap its time to change how long it stays up. **Copy** puts the whole sheet on your clipboard, ready to paste into your editing notes. |
 | **Made for the screen at the lens** | Pace, text size, mirror for beam-splitter glass, fullscreen. Long lines shrink to fit the screen, and the screen stays awake while you roll. |
 
 ### Getting a script in
@@ -61,6 +61,19 @@ ME: hold this one (4s)                            a line held exactly 4 s
 - Other `[notes]` inside a line show quietly on the prompter. They aren't read or timed.
 - A long paragraph is split into cues at sentence ends. If a line is still long, it shrinks to fit.
 - **Pace** sets how fast you read, in words a second (2.5 is about 150 words a minute). Each line's time is its words at your pace, plus a breath and any beats.
+- A line that ends in a time, like `(4s)`, stays up for exactly that long whatever the pace. You can type these yourself or set them from the timing sheet.
+
+### Changing the timing
+
+Every line starts with an automatic time. To change one, open the timing sheet and tap the line's time:
+
+- **−** and **+** move it by half a second, or type the exact time. On a keyboard, the ↑ and ↓ keys nudge it by a tenth.
+- **auto** puts it back to the automatic time, which the button shows.
+- **done** (or Enter) closes the editor, and Escape closes it without applying what you typed.
+
+A time you set shows in gold, and every line after it moves to match. It's saved in the script as `(4s)` at the end of the line, so it stays with the script when you copy it out or load it somewhere else. Pace changes don't move it. A long paragraph the prompter splits into several cues gets one line per cue when you time one of them, so each can have its own time.
+
+<img src="docs/timing.jpg" width="380" alt="The timing sheet with one line open for editing: minus and plus buttons around 3.5 seconds, an auto 2.5s button and done. The direction at the top, timed by hand, shows its time in gold.">
 
 ## Keys, clickers and pedals
 

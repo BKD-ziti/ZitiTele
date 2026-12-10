@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, plan, fmt, pretty, plain, countWords, beatTime, DIR_HOLD, BEAT, MIN_LINE } from '../script.js';
+import { parse, plan, autoTime, setHold, fmt, pretty, plain, countWords, beatTime, DIR_HOLD, BEAT, MIN_LINE } from '../script.js';
 
 // Real scripts to test against: the two-hander ZitiTele grew out of, and a piece to camera.
 const CORNER = `[warm clean light. you on the left third, empty space on the right for the noodle] (1s)
@@ -129,4 +129,63 @@ test('formatting', () => {
   assert.equal(fmt(70.84), '1:10.8');
   assert.equal(pretty('a <b> [beat] c [whisper]'), 'a &lt;b&gt; <span class="beat">beat</span> c <span class="aside">whisper</span>');
   assert.equal(plain('yeah [beat] that  part'), 'yeah that part');
+});
+
+// ---------------------------------------------------------------- editing times from the timing sheet
+
+const words = (n, w = 'word') => Array.from({ length: n }, () => w).join(' ');
+
+test('each cue knows which line of the text it came from', () => {
+  const { lines } = parse('\nME: one\n\n[look up] (2s)\n  two\n');
+  assert.deepEqual(lines.map((l) => l.src), [1, 3, 4]);
+});
+
+test('with no time set, a line runs for its automatic time', () => {
+  const { lines } = parse('ME: one two three four five\n[walk in]\nME: hi');
+  assert.deepEqual(plan(lines, 2.5).d, lines.map((l) => Math.round(autoTime(l, 2.5) * 10) / 10));
+  assert.equal(autoTime(lines[1], 2.5), DIR_HOLD);
+  assert.equal(autoTime(lines[2], 2.5), MIN_LINE);
+});
+
+test('setting a time writes it at the end of the line; auto takes it off', () => {
+  const t = 'ME: hello there\n\nNOODLE: what. (2s)';
+  const set = setHold(t, 0, 3);
+  assert.equal(set, 'ME: hello there (3s)\n\nNOODLE: what. (2s)');
+  assert.equal(parse(set).lines[0].hold, 3);
+  assert.equal(setHold(t, 1, 4.25), 'ME: hello there\n\nNOODLE: what. (4.3s)');
+  assert.equal(setHold(t, 1, null), 'ME: hello there\n\nNOODLE: what.');
+  assert.equal(setHold(t, 1, 2), t, 'same time: text unchanged');
+  assert.equal(setHold(t, 0, null), t, 'already automatic: text unchanged');
+});
+
+test('a direction takes a time the same way', () => {
+  assert.equal(setHold('[walk in]\nME: hi', 0, 2.5), '[walk in] (2.5s)\nME: hi');
+  assert.equal(setHold('[walk in] (4s)\nME: hi', 0, null), '[walk in]\nME: hi');
+});
+
+test('Windows line endings are read and written as plain newlines', () => {
+  assert.equal(setHold('ME: one\r\nME: two', 1, 2), 'ME: one\nME: two (2s)');
+});
+
+test('timing part of a long line gives each of its cues a line of its own', () => {
+  const s1 = 'First ' + words(14) + '.';
+  const s2 = 'Second ' + words(14) + '.';
+  const s3 = 'Third ' + words(14) + '.';
+  const t = `[open]\n  NOODLE: ${s1} ${s2} ${s3}\nME: done`;
+  const before = parse(t).lines;
+  assert.equal(before.length, 5);
+  const out = setHold(t, 2, 6);
+  assert.equal(out, `[open]\n  NOODLE: ${s1}\n  ${s2} (6s)\n  ${s3}\nME: done`);
+  const after = parse(out).lines;
+  assert.deepEqual(after.map((l) => [l.who, l.text]), before.map((l) => [l.who, l.text]));
+  assert.deepEqual(after.map((l) => l.hold), [null, null, 6, null, null]);
+});
+
+test('a time that would change any other line is refused', () => {
+  // On a line of its own, the second sentence would read as a new speaker, LATER.
+  const t = `NOODLE: Start ${words(24)}. LATER: we eat ${words(12)}.`;
+  assert.equal(parse(t).lines.length, 2);
+  assert.equal(setHold(t, 1, 3), null);
+  assert.equal(setHold(t, 9, 3), null, 'no such line');
+  assert.equal(setHold(t, 0, 0), null, 'no time is not a time');
 });
