@@ -72,6 +72,11 @@ code{font-size:.92em;color:var(--ink)}
 /* Prompter */
 .stage{grid-area:stage;position:relative;display:grid;place-items:center;padding:clamp(16px,4vw,56px) max(16px,4vw) 44px;overflow:hidden;container-type:size;background:radial-gradient(120% 80% at 30% 40%,#2a1711 0%,var(--bg) 70%)}
 .stage:fullscreen{background:var(--bg);padding:5vh 6vw}
+/* In fullscreen the control row is out of sight, so reset gets its own corner button. */
+.fsreset{display:none;position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:rgba(22,12,9,.7);opacity:.75}
+.fsreset:disabled{opacity:.25}
+.stage:fullscreen .fsreset{display:grid}
+.stage:-webkit-full-screen .fsreset{display:grid}
 .prompt{--F:calc(min(var(--fs),11cqi,16cqb) * var(--fit,1));width:100%;max-width:1100px;display:grid;gap:calc(var(--F) * .4)}
 .stage.mirror .prompt{transform:scaleX(-1)}
 .ln{margin:0;line-height:1.15;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
