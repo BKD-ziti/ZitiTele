@@ -92,14 +92,14 @@
       <summary>edit script</summary>
       <label class="name"><span class="lab">name</span><input id="name" maxlength="40" autocomplete="off" spellcheck="false"></label>
       <textarea id="src" rows="12" spellcheck="false" aria-label="Script"></textarea>
-      <p class="note">One line per cue. Start a line with a name and a colon (<code>ME:</code>, <code>NOODLE:</code>) for two voices, or just write. A line in [brackets] is a direction; add <code>(2s)</code> to set how long it holds. <code>[beat]</code> inside a line adds a pause. Changes save as you type.</p>
+      <p class="note">One line per cue. Start a line with a name and a colon (<code>ME:</code>, <code>NOODLE:</code>) for two voices, or just write. A line in [brackets] is a direction. End any line with <code>(4s)</code> to hold it exactly that long, or set its time in the timing sheet. <code>[beat]</code> inside a line adds a pause. Changes save as you type.</p>
       <div class="row2"><button type="button" class="load" id="eFile">open a file</button><button type="button" class="load" id="ePaste">paste</button><button type="button" id="clear">clear</button></div>
       <input type="file" id="file" accept=".txt,.text,.md,.markdown,.fountain,text/plain,text/markdown" hidden>
     </details>
 
     <section class="sheet" aria-labelledby="sheetH">
       <div class="sh"><h2 id="sheetH">timing sheet</h2><span class="total" id="total"></span><button type="button" id="copy">copy</button></div>
-      <p class="note">Where each line lands, counted from the clap. Tap a line to start there. Record each voice in its own pass, then drop each take at its clap in the editor.</p>
+      <p class="note">Where each line lands, counted from the clap. Tap a line to start there. Tap its time to change how long it stays up; times you set show in gold. Record each voice in its own pass, then drop each take at its clap in the editor.</p>
       <ol id="list"></ol>
     </section>
   </aside>

@@ -6,6 +6,9 @@
 //   ... [beat] ...       a pause inside a line (0.9 s, or [beat 2s])
 //   ... (4s)             a spoken line held exactly 4 s
 //
+// The timing sheet edits these times by rewriting the script (setHold), so a
+// time you set stays with the script text.
+//
 // No imports and no DOM, so the app and the tests share it as-is.
 
 export const DIR_HOLD = 1.5;
@@ -69,14 +72,15 @@ function split(text) {
 
 // → { lines: [{ kind: 'dir'|'say', text, hold, who? }], speakers: [{ key, name }] }
 export function parse(text) {
-  const rows = String(text ?? '')
+  // [trimmed line, its index in the text]: the index lets setHold write a time back.
+  const rows = [];
+  String(text ?? '')
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean);
+    .forEach((s, i) => (s = s.trim()) && rows.push([s, i]));
 
   const counts = new Map();
-  for (const r of rows) {
+  for (const [r] of rows) {
     const m = !DIR.test(r) && r.match(LABEL);
     if (m) {
       const k = m[1].trim().toUpperCase();
@@ -96,10 +100,10 @@ export function parse(text) {
     return key;
   };
 
-  for (const r of rows) {
+  for (const [r, src] of rows) {
     const d = r.match(DIR);
     if (d) {
-      lines.push({ kind: 'dir', text: d[1].trim(), hold: d[2] ? +d[2] : null });
+      lines.push({ kind: 'dir', text: d[1].trim(), hold: d[2] ? +d[2] : null, src });
       continue;
     }
     let body = r;
@@ -118,29 +122,63 @@ export function parse(text) {
       body = body.slice(0, h.index).trim();
     }
     if (!body) continue;
-    for (const part of hold === null ? split(body) : [body]) {
-      lines.push({ kind: 'say', who, text: part, hold });
-    }
+    const parts = hold === null ? split(body) : [body];
+    // A long line shown as several cues also records its place and its speaker label.
+    const pre = parts.length > 1 ? r.slice(0, r.length - body.length) : '';
+    parts.forEach((part, k) =>
+      lines.push(parts.length > 1 ? { kind: 'say', who, text: part, hold, src, part: k, of: parts.length, pre } : { kind: 'say', who, text: part, hold, src }),
+    );
   }
   return { lines, speakers };
 }
 
 // Planned length and start of every line at `pace` words a second, rounded
 // to 0.1 s so the timing sheet always adds up.
+// How long a line stays up when no time is set: its words at your pace, plus a breath and any beats.
+export function autoTime(l, pace) {
+  return l.kind === 'dir' ? DIR_HOLD : Math.max(MIN_LINE, countWords(l.text) / pace + BREATH + beatTime(l.text));
+}
+
 export function plan(lines, pace) {
   const d = [];
   const st = [];
   let t = 0;
   for (const l of lines) {
-    const x =
-      l.kind === 'dir'
-        ? (l.hold ?? DIR_HOLD)
-        : (l.hold ?? Math.max(MIN_LINE, countWords(l.text) / pace + BREATH + beatTime(l.text)));
+    const x = l.hold ?? autoTime(l, pace);
     st.push(t);
     d.push(round(x));
     t = round(t + round(x));
   }
   return { d, st, total: t };
+}
+
+// Set how long cue i stays up (seconds), or put it back to automatic (null), by
+// rewriting the script: "(3s)" at the end of its line. A long line the prompter
+// splits into several cues is first broken into one line per cue. Returns the new
+// text, or null when the change would alter any other cue; the caller keeps the old text.
+export function setHold(text, i, seconds) {
+  const src = String(text ?? '').replace(/\r\n?/g, '\n');
+  const { lines } = parse(src);
+  const l = lines[i];
+  if (!l) return null;
+  const want = seconds == null ? null : round(seconds);
+  if (want !== null && !(want > 0)) return null;
+  if (l.hold === want) return src;
+  const rows = src.split('\n');
+  const mark = want === null ? '' : ` (${want}s)`;
+  if (!l.of) {
+    rows[l.src] = rows[l.src].replace(HOLD, '').trimEnd() + mark;
+  } else {
+    const indent = rows[l.src].match(/^\s*/)[0];
+    const parts = lines.filter((x) => x.src === l.src);
+    rows.splice(l.src, 1, ...parts.map((p, k) => indent + (k === 0 ? l.pre : '') + p.text + (k === l.part ? mark : '')));
+  }
+  const out = rows.join('\n');
+  const after = parse(out).lines;
+  const same =
+    after.length === lines.length &&
+    after.every((a, k) => a.kind === lines[k].kind && a.text === lines[k].text && a.who === lines[k].who && a.hold === (k === i ? want : lines[k].hold));
+  return same ? out : null;
 }
 
 export function fmt(x) {
